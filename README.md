@@ -163,3 +163,22 @@ python tools/convert_lineups.py --check    # только проверить
 ## Источники
 - Радар и параметры карты (`pos_x`, `pos_y`, `scale`): репозиторий [MurkyYT/cs2-map-icons](https://github.com/MurkyYT/cs2-map-icons).
 - Скриншоты лайнапов сделаны автором в игре.
+
+## Комьюнити-лайнапы (работа с сетью)
+
+Вкладка «Комьюнити» загружает лайнапы других игроков для выбранной карты из Firebase Realtime Database по REST. Встроенные лайнапы, Поиск, Тренировка и Статистика работают без интернета. Сейчас комьюнити-раздел только читает данные: добавление идёт через консоль Firebase. Настройка базы: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+
+| Требование | Где в коде |
+|---|---|
+| Data-классы для ответа API | `CommunityLineupDto` (ответ сервера) и `CommunityLineup` (модель приложения), перевод в `toDomain` |
+| Корутины для запросов | `suspend`-метод `CommunityApi.getLineups` (Retrofit), запуск в `viewModelScope` |
+| Состояния загрузки, успеха и ошибки | `sealed interface CommunityContentState`: индикатор, список, сообщение с кнопкой «Повторить» |
+| LazyColumn / LazyGrid | `LazyVerticalGrid` в `CommunityScreen`: одна колонка в портрете, несколько в альбоме |
+| Retrofit не вызывается из UI | `CommunityScreen` → `CommunityViewModel` → `CommunityRepository` → `CommunityApi` |
+
+Что ещё учтено:
+- при смене карты прошлый запрос отменяется (`collectLatest`), и опоздавший ответ не покажет лайнапы другой карты;
+- ошибки сети, сервера и формата превращаются в репозитории в `CommunityException` с понятным текстом, остальное приложение не знает про Retrofit;
+- запись с неверными данными пропускается и не ломает весь список;
+- картинки по ссылкам загружает и кэширует Coil.
+

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -38,6 +39,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.cs2lineuptrainer.ui.community.CommunityScreen
+import com.example.cs2lineuptrainer.ui.community.CommunityViewModel
 import com.example.cs2lineuptrainer.ui.components.MapMenu
 import com.example.cs2lineuptrainer.ui.explorer.ExplorerScreen
 import com.example.cs2lineuptrainer.ui.explorer.ExplorerViewModel
@@ -46,11 +49,12 @@ import com.example.cs2lineuptrainer.ui.stats.StatsViewModel
 import com.example.cs2lineuptrainer.ui.trainer.TrainerScreen
 import com.example.cs2lineuptrainer.ui.trainer.TrainerViewModel
 
-// Три раздела приложения: маршрут, подпись и значок на панели навигации.
+// Разделы приложения: маршрут, подпись и значок на панели навигации.
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     EXPLORER("explorer", "Поиск", Icons.Default.Search),
     TRAINER("trainer", "Тренировка", Icons.Default.PlayArrow),
     STATS("stats", "Статистика", Icons.Default.Star),
+    COMMUNITY("community", "Комьюнити", Icons.Default.Person),
 }
 
 // Переключает раздел, сохраняя состояние остальных (чтобы выбор в Поиске не терялся при уходе на другую вкладку).
@@ -116,6 +120,10 @@ fun AppNavigation() {
                     composable(Tab.STATS.route) {
                         val viewModel: StatsViewModel = viewModel(factory = StatsViewModel.Factory)
                         StatsScreen(viewModel, onOpenExplorer = { navController.openTab(Tab.EXPLORER) })
+                    }
+                    composable(Tab.COMMUNITY.route) {
+                        val viewModel: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory)
+                        CommunityScreen(viewModel)
                     }
                 }
             }

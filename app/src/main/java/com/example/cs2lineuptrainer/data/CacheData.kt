@@ -15,7 +15,7 @@ val CacheCalibration = RadarCalibration(posX = -1999f, posY = 3090.9f, scale = 5
 object CacheData {
     const val MAP_ID = "cache"
 
-    val map = MapInfo(id = MAP_ID, name = "Cache", radar = R.drawable.cache_radar)
+    val map = MapInfo(id = MAP_ID, name = "Cache", radar = R.drawable.cache_radar, calibration = CacheCalibration)
 
     val lineups: List<Lineup> = CacheGenerated.lineups
 }

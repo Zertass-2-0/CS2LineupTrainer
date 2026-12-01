@@ -496,7 +496,7 @@ val {name}Calibration = RadarCalibration(posX = -2560f, posY = 2560f, scale = 5f
 object {name}Data {{
     const val MAP_ID = "{slug}"
 
-    val map = MapInfo(id = MAP_ID, name = "{name}", radar = R.drawable.{slug}_radar)
+    val map = MapInfo(id = MAP_ID, name = "{name}", radar = R.drawable.{slug}_radar, calibration = {name}Calibration)
 
     val lineups: List<Lineup> = {name}Generated.lineups
 }}

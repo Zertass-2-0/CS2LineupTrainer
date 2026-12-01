@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Для комьюнити-лайнапов: запросы к Firebase и загрузка картинок. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".CsApplication"
         android:allowBackup="true"

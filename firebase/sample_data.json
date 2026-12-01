@@ -1,0 +1,58 @@
+{
+  "community_lineups": {
+    "sample_cache_1": {
+      "mapId": "cache",
+      "title": "Тестовый смок на Heaven с мэйна",
+      "description": "Тестовая запись: замените своими данными. Встаньте в B main и прицельтесь в ориентир.",
+      "author": "Тестовый игрок",
+      "grenade": "smoke",
+      "side": "t",
+      "area": "b",
+      "modifier": "none",
+      "movement": "stand",
+      "jump": false,
+      "buttons": "lmb",
+      "originX": 284.388214,
+      "originY": -749.841248,
+      "targetX": -344.489258,
+      "targetY": -712.183777,
+      "imageUrl": ""
+    },
+    "sample_cache_2": {
+      "mapId": "cache",
+      "title": "Тестовый смок на коннектор",
+      "description": "Тестовая запись с разбегом и прыжком.",
+      "author": "Тестовый игрок",
+      "grenade": "smoke",
+      "side": "t",
+      "area": "mid",
+      "modifier": "none",
+      "movement": "forward_run",
+      "jump": true,
+      "buttons": "lmb",
+      "originX": 2716.099365,
+      "originY": 16.538013,
+      "targetX": -345.940308,
+      "targetY": -10.693665,
+      "imageUrl": ""
+    },
+    "sample_mirage_1": {
+      "mapId": "mirage",
+      "title": "Тестовый смок в окно",
+      "description": "Тестовая запись для Mirage.",
+      "author": "Тестовый игрок",
+      "grenade": "smoke",
+      "side": "t",
+      "area": "mid",
+      "modifier": "shift",
+      "movement": "forward_step",
+      "jump": true,
+      "buttons": "lmb",
+      "originX": 1216.0,
+      "originY": -211.0,
+      "targetX": -1165.864258,
+      "targetY": -630.737915,
+      "imageUrl": ""
+    }
+  }
+}

@@ -66,8 +66,14 @@ data class ThrowType(
 // Точка в нормализованных координатах: x и y от 0f до 1f, не зависят от размера экрана.
 data class Offset01(val x: Float, val y: Float)
 
-// Карта и её радар (изображение сверху).
-data class MapInfo(val id: String, val name: String, @param:DrawableRes val radar: Int)
+// Карта и её радар (изображение сверху). calibration нужна, чтобы во время работы переводить игровые координаты
+// из сети в точки на радаре; null бывает только у выдуманных карт в тестах.
+data class MapInfo(
+    val id: String,
+    val name: String,
+    @param:DrawableRes val radar: Int,
+    val calibration: RadarCalibration? = null,
+)
 
 // Именованная точка на радаре: цель или позиция броска.
 data class NamedPoint(val id: String, val name: String, val x: Float, val y: Float)
