@@ -7,7 +7,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.cs2lineuptrainer.CsApplication
 import com.example.cs2lineuptrainer.data.LineupRepository
+import com.example.cs2lineuptrainer.background.Notifier
+import com.example.cs2lineuptrainer.background.NoNotifier
 import com.example.cs2lineuptrainer.data.MapSelection
+import com.example.cs2lineuptrainer.data.interest.InterestKind
+import com.example.cs2lineuptrainer.data.interest.InterestRepository
+import com.example.cs2lineuptrainer.data.interest.NoInterests
 import com.example.cs2lineuptrainer.data.ProgressRepository
 import com.example.cs2lineuptrainer.domain.Area
 import com.example.cs2lineuptrainer.domain.DEFAULT_SESSION_LENGTH
@@ -68,6 +73,8 @@ class TrainerViewModel(
     private val progressRepository: ProgressRepository,
     private val random: Random = Random.Default,
     mapSelection: MapSelection = MapSelection(lineupRepository.getMaps().first().id),
+    private val interests: InterestRepository = NoInterests,
+    private val notifier: Notifier = NoNotifier,
 ) : ViewModel() {
 
     private var map = lineupRepository.getMap(mapSelection.selectedMapId.value)
@@ -143,10 +150,13 @@ class TrainerViewModel(
         viewModelScope.launch {
             val hit = checkAnswer(lineup, question.window, marker, throwType)
             progressRepository.recordAttempt(lineup.id, hit)
+            interests.record(lineup.mapId, lineup.grenade, InterestKind.TRAIN, lineup.id)
 
             var updated = session.copy(results = session.results + QuestionResult(lineup, hit))
             if (updated.isFinished) {
                 updated = updated.copy(learnedNow = learnedIds(progressRepository.progress.value))
+                // Событие приложения: сессия закончилась, и появились новые выученные лайнапы.
+                if (updated.newlyLearned > 0) notifier.notifyLearned(updated.newlyLearned)
             }
             _state.update { it.copy(session = updated, feedback = Feedback(hit, updated.results.size)) }
         }
@@ -170,6 +180,8 @@ class TrainerViewModel(
                     app.container.lineupRepository,
                     app.container.progressRepository,
                     mapSelection = app.container.mapSelection,
+                    interests = app.container.interestRepository,
+                    notifier = app.container.notifier,
                 )
             }
         }

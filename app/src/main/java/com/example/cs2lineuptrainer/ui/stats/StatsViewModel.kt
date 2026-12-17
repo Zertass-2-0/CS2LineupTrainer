@@ -76,7 +76,7 @@ fun computeStats(
 
 class StatsViewModel(
     private val lineupRepository: LineupRepository,
-    progressRepository: ProgressRepository,
+    private val progressRepository: ProgressRepository,
     private val requests: LineupRequests = LineupRequests(),
     private val mapSelection: MapSelection = MapSelection(lineupRepository.getMaps().first().id),
 ) : ViewModel() {
@@ -128,6 +128,11 @@ class StatsViewModel(
     // Тап по лайнапу: просим Поиск открыть его (вкладку переключает навигация).
     fun onLineupClick(lineupId: String) {
         requests.requestOpenInExplorer(lineupId)
+    }
+
+    // «Сбросить прогресс» (после подтверждения в диалоге): удаляет записи из базы, список обновится сам через Flow.
+    fun onResetProgress() {
+        viewModelScope.launch { progressRepository.resetAll() }
     }
 
     // Экран уже прокрутил к лайнапу и подсветил его, фокус можно снять.

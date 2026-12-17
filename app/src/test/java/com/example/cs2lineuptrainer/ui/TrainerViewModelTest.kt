@@ -1,6 +1,7 @@
 package com.example.cs2lineuptrainer.ui
 
 import com.example.cs2lineuptrainer.data.InMemoryProgressRepository
+import com.example.cs2lineuptrainer.background.Notifier
 import com.example.cs2lineuptrainer.data.LineupRepository
 import com.example.cs2lineuptrainer.domain.Area
 import com.example.cs2lineuptrainer.domain.DEFAULT_SESSION_LENGTH
@@ -238,6 +239,43 @@ class TrainerViewModelTest {
         val session = vm.state.value.session!!
         assertEquals(setOf("ct_mid"), session.learnedNow)
         assertEquals(1, session.newlyLearned)
+    }
+
+    private class RecordingNotifier : Notifier {
+        val learned = mutableListOf<Int>()
+        override fun canNotify() = true
+        override fun notifyLearned(count: Int) { learned += count }
+        override fun notifyReminder() = Unit
+    }
+
+    // Событие приложения: сессия закончилась и появился выученный лайнап, поэтому показывается уведомление.
+    @Test
+    fun finishedSessionWithNewlyLearned_sendsNotification() {
+        val notifier = RecordingNotifier()
+        val vm = TrainerViewModel(
+            LineupRepository(maps = listOf(MapInfo("m", "Map", 0)), lineups = lineups),
+            progress,
+            Random(1),
+            notifier = notifier,
+        )
+        vm.onSideSelected(Side.CT)
+        vm.onStart()
+        repeat(DEFAULT_SESSION_LENGTH) { vm.onConfirm(vm.rightMarker(), ThrowType()) }
+        assertEquals(listOf(1), notifier.learned)
+    }
+
+    @Test
+    fun finishedSessionWithoutNewlyLearned_sendsNoNotification() {
+        val notifier = RecordingNotifier()
+        val vm = TrainerViewModel(
+            LineupRepository(maps = listOf(MapInfo("m", "Map", 0)), lineups = lineups),
+            progress,
+            Random(1),
+            notifier = notifier,
+        )
+        vm.onStart()
+        repeat(DEFAULT_SESSION_LENGTH) { vm.onConfirm(vm.wrongMarker(), ThrowType()) }
+        assertTrue(notifier.learned.isEmpty())
     }
 
     @Test

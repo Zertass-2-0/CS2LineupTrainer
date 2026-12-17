@@ -8,10 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 // Единственная точка входа для прогресса. Остальное приложение знает только этот интерфейс,
-// поэтому позже реализацию можно заменить на DataStore/Room в одном месте (AppContainer).
+// реализации (в памяти для тестов, Room для приложения) меняются в одном месте (AppContainer).
 interface ProgressRepository {
     val progress: StateFlow<Map<String, LineupProgress>>
     suspend fun recordAttempt(lineupId: String, hit: Boolean)
+
+    // Записать готовые записи (результат слияния с облаком). Существующие записи про те же лайнапы заменяются.
+    suspend fun importAll(items: Collection<LineupProgress>)
+
+    // Стереть весь прогресс (кнопка «Сбросить прогресс» в Статистике).
+    suspend fun resetAll()
 }
 
 // Хранит прогресс в памяти: живёт, пока жив процесс приложения.
@@ -25,5 +31,13 @@ class InMemoryProgressRepository : ProgressRepository {
             val old = current[lineupId] ?: LineupProgress(lineupId)
             current + (lineupId to old.afterAttempt(hit))
         }
+    }
+
+    override suspend fun importAll(items: Collection<LineupProgress>) {
+        _progress.update { it + items.associateBy { item -> item.lineupId } }
+    }
+
+    override suspend fun resetAll() {
+        _progress.value = emptyMap()
     }
 }

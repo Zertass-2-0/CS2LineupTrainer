@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -39,6 +40,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.cs2lineuptrainer.ui.account.AccountScreen
+import com.example.cs2lineuptrainer.ui.account.AccountViewModel
 import com.example.cs2lineuptrainer.ui.community.CommunityScreen
 import com.example.cs2lineuptrainer.ui.community.CommunityViewModel
 import com.example.cs2lineuptrainer.ui.components.MapMenu
@@ -55,6 +58,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     TRAINER("trainer", "Тренировка", Icons.Default.PlayArrow),
     STATS("stats", "Статистика", Icons.Default.Star),
     COMMUNITY("community", "Комьюнити", Icons.Default.Person),
+    PROFILE("profile", "Профиль", Icons.Default.AccountCircle),
 }
 
 // Переключает раздел, сохраняя состояние остальных (чтобы выбор в Поиске не терялся при уходе на другую вкладку).
@@ -124,6 +128,10 @@ fun AppNavigation() {
                     composable(Tab.COMMUNITY.route) {
                         val viewModel: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory)
                         CommunityScreen(viewModel)
+                    }
+                    composable(Tab.PROFILE.route) {
+                        val viewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory)
+                        AccountScreen(viewModel)
                     }
                 }
             }

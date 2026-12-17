@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.cs2lineuptrainer.CsApplication
 import com.example.cs2lineuptrainer.data.LineupRepository
 import com.example.cs2lineuptrainer.data.MapSelection
+import com.example.cs2lineuptrainer.data.interest.InterestKind
+import com.example.cs2lineuptrainer.data.interest.InterestRepository
+import com.example.cs2lineuptrainer.data.interest.NoInterests
 import com.example.cs2lineuptrainer.domain.GrenadeType
 import com.example.cs2lineuptrainer.domain.Lineup
 import com.example.cs2lineuptrainer.domain.MapInfo
@@ -33,6 +36,7 @@ class ExplorerViewModel(
     private val lineupRepository: LineupRepository,
     private val requests: LineupRequests = LineupRequests(),
     mapSelection: MapSelection = MapSelection(lineupRepository.getMaps().first().id),
+    private val interests: InterestRepository = NoInterests,
 ) : ViewModel() {
 
     private var map = lineupRepository.getMap(mapSelection.selectedMapId.value)
@@ -68,6 +72,7 @@ class ExplorerViewModel(
     // Если такого лайнапа нет, ничего не меняется.
     fun openLineup(lineupId: String) {
         val lineup = lineups.firstOrNull { it.id == lineupId } ?: return
+        recordView(lineup)
         _state.value = ExplorerUiState(
             map = map,
             grenade = lineup.grenade,
@@ -110,7 +115,14 @@ class ExplorerViewModel(
     // Выбор позиции = выбор конкретного лайнапа, под него откроется нижняя панель.
     fun onLineupSelected(lineupId: String) {
         val current = _state.value
-        _state.value = current.copy(selectedLineup = current.lineupsForTarget.firstOrNull { it.id == lineupId })
+        val lineup = current.lineupsForTarget.firstOrNull { it.id == lineupId }
+        _state.value = current.copy(selectedLineup = lineup)
+        if (lineup != null) recordView(lineup)
+    }
+
+    // Открытая инструкция лайнапа считается просмотром (в статистику попадёт, только если пользователь вошёл).
+    private fun recordView(lineup: Lineup) {
+        viewModelScope.launch { interests.record(lineup.mapId, lineup.grenade, InterestKind.VIEW, lineup.id) }
     }
 
     // Шаг назад: позиция -> цель -> тип гранаты -> начало.
@@ -129,7 +141,12 @@ class ExplorerViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as CsApplication
-                ExplorerViewModel(app.container.lineupRepository, app.container.lineupRequests, app.container.mapSelection)
+                ExplorerViewModel(
+                    app.container.lineupRepository,
+                    app.container.lineupRequests,
+                    app.container.mapSelection,
+                    app.container.interestRepository,
+                )
             }
         }
     }

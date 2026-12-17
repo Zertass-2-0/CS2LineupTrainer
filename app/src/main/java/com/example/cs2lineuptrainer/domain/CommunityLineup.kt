@@ -15,4 +15,5 @@ data class CommunityLineup(
     val origin: NamedPoint,
     val target: NamedPoint,
     val imageUrl: String,   // пустая строка = картинки нет
+    val isFavorite: Boolean = false,   // отметка пользователя, хранится в базе, а не приходит из сети
 )

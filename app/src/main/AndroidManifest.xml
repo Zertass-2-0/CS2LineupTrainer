@@ -5,6 +5,9 @@
     <!-- Для комьюнити-лайнапов: запросы к Firebase и загрузка картинок. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Уведомления (Android 13+): разрешение запрашивается, когда пользователь включает напоминания в профиле. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".CsApplication"
         android:allowBackup="true"

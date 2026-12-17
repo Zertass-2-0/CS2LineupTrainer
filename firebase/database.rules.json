@@ -5,6 +5,12 @@
     "community_lineups": {
       ".read": true,
       ".indexOn": ["mapId"]
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth !== null && auth.uid === $uid",
+        ".write": "auth !== null && auth.uid === $uid"
+      }
     }
   }
 }

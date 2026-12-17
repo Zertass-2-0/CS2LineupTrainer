@@ -73,11 +73,7 @@ fun ExplorerContent(
     // Системная кнопка «назад» делает шаг назад, пока что-то выбрано.
     BackHandler(enabled = state.grenade != null, onBack = onBack)
 
-    val hint = when {
-        state.grenade == null -> "Выберите тип гранаты"
-        state.selectedTargetId == null -> "Выберите цель"
-        else -> "Выберите позицию, откуда бросать"
-    }
+    val hint = explorerHint(state)
     val points = buildRadarPoints(state, onTargetSelected, onLineupSelected)
     val landscape = isLandscape()
 
@@ -135,6 +131,15 @@ fun ExplorerContent(
             LineupDetails(lineup, landscape, onShowInStats)
         }
     }
+}
+
+// Подсказка под выбором гранаты. Пустое состояние: у некоторых типов гранат на карте ещё нет лайнапов,
+// и без отдельного сообщения экран выглядел бы сломанным (подсказка «Выберите цель», а целей нет).
+internal fun explorerHint(state: ExplorerUiState): String = when {
+    state.grenade == null -> "Выберите тип гранаты"
+    state.targets.isEmpty() -> "Для ${state.grenade.label} на карте ${state.map.name} пока нет лайнапов. Выберите другой тип гранаты."
+    state.selectedTargetId == null -> "Выберите цель"
+    else -> "Выберите позицию, откуда бросать"
 }
 
 // Красные точки - цели (невыбранные полупрозрачные, когда цель выбрана), голубые - позиции для выбранной цели.

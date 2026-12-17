@@ -19,7 +19,7 @@ import java.io.File
 class CommunityRepositoryTest {
 
     private val server = MockWebServer().apply { start() }
-    private val repository = RemoteCommunityRepository(server.url("/").toString())
+    private val repository = RemoteCommunityDataSource(server.url("/").toString())
 
     @After
     fun tearDown() = server.shutdown()
@@ -27,7 +27,7 @@ class CommunityRepositoryTest {
     private fun answer(body: String, code: Int = 200) =
         server.enqueue(MockResponse().setResponseCode(code).setBody(body))
 
-    private fun load(map: MapInfo = CacheData.map) = runBlocking { repository.getLineups(map) }
+    private fun load(map: MapInfo = CacheData.map) = runBlocking { repository.fetch(map) }
 
     private fun errorMessage(): String =
         try {
@@ -105,7 +105,7 @@ class CommunityRepositoryTest {
     @Test
     fun emptyDatabaseUrl_explainsWhatToDo() {
         try {
-            runBlocking { RemoteCommunityRepository("").getLineups(CacheData.map) }
+            runBlocking { RemoteCommunityDataSource("").fetch(CacheData.map) }
             fail("Ожидалась CommunityException")
         } catch (e: CommunityException) {
             assertTrue(e.message.orEmpty().contains("CommunityConfig"))

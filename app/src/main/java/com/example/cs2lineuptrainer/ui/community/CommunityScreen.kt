@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +46,15 @@ import com.example.cs2lineuptrainer.ui.components.RadarClip
 @Composable
 fun CommunityScreen(viewModel: CommunityViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // При каждом заходе на вкладку проверяем, не устарели ли данные (ViewModel сам решает, нужен ли запрос).
+    LaunchedEffect(Unit) { viewModel.onVisit() }
     CommunityContent(
         state = state,
         onReload = viewModel::onReload,
         onLineupSelected = viewModel::onLineupSelected,
         onDetailsClosed = viewModel::onDetailsClosed,
+        onFavoritesOnlyChanged = viewModel::onFavoritesOnlyChanged,
+        onFavoriteToggled = viewModel::onFavoriteToggled,
         modifier = modifier,
     )
 }
@@ -60,6 +67,8 @@ fun CommunityContent(
     onReload: () -> Unit,
     onLineupSelected: (CommunityLineup) -> Unit,
     onDetailsClosed: () -> Unit,
+    onFavoritesOnlyChanged: (Boolean) -> Unit,
+    onFavoriteToggled: (CommunityLineup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -69,7 +78,14 @@ fun CommunityContent(
             is CommunityContentState.Error -> ErrorMessage(content.message, onReload, Modifier.align(Alignment.Center))
 
             is CommunityContentState.Success ->
-                LineupGrid(state.map.name, content.lineups, onReload, onLineupSelected)
+                LineupGrid(
+                    state = state,
+                    lineups = content.lineups,
+                    onReload = onReload,
+                    onLineupSelected = onLineupSelected,
+                    onFavoritesOnlyChanged = onFavoritesOnlyChanged,
+                    onFavoriteToggled = onFavoriteToggled,
+                )
         }
     }
 
@@ -78,7 +94,7 @@ fun CommunityContent(
             onDismissRequest = onDetailsClosed,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
-            CommunityDetails(lineup, state.map.radar)
+            CommunityDetails(lineup, state.map.radar, onFavoriteToggled)
         }
     }
 }
@@ -98,10 +114,12 @@ private fun ErrorMessage(message: String, onRetry: () -> Unit, modifier: Modifie
 // Сетка карточек: сколько колонок помещается, столько и будет (в портрете одна, в альбоме две-три).
 @Composable
 private fun LineupGrid(
-    mapName: String,
+    state: CommunityUiState,
     lineups: List<CommunityLineup>,
     onReload: () -> Unit,
     onLineupSelected: (CommunityLineup) -> Unit,
+    onFavoritesOnlyChanged: (Boolean) -> Unit,
+    onFavoriteToggled: (CommunityLineup) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 300.dp),
@@ -117,30 +135,64 @@ private fun LineupGrid(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Комьюнити: $mapName",
+                    text = "Комьюнити: ${state.map.name}",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onReload) { Text("Обновить") }
+                TextButton(onClick = onReload, enabled = !state.refreshing) { Text("Обновить") }
+            }
+        }
+        if (state.refreshing) {
+            item(span = { GridItemSpan(maxLineSpan) }) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        }
+        // Обновить не удалось, но показан сохранённый список: говорим об этом и не прячем данные.
+        state.offlineMessage?.let { message ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    "$message. Показаны ранее загруженные лайнапы.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !state.onlyFavorites,
+                    onClick = { onFavoritesOnlyChanged(false) },
+                    label = { Text("Все") },
+                )
+                FilterChip(
+                    selected = state.onlyFavorites,
+                    onClick = { onFavoritesOnlyChanged(true) },
+                    label = { Text("★ Избранное") },
+                )
             }
         }
         if (lineups.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("Для этой карты пока нет комьюнити-лайнапов", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (state.onlyFavorites) "В избранном пока ничего нет. Откройте лайнап и нажмите «☆»."
+                    else "Для этой карты пока нет комьюнити-лайнапов",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
         }
         items(lineups, key = { it.id }) { lineup ->
-            CommunityCard(lineup, onClick = { onLineupSelected(lineup) })
+            CommunityCard(lineup, onClick = { onLineupSelected(lineup) }, onFavoriteToggled = { onFavoriteToggled(lineup) })
         }
     }
 }
 
 @Composable
-private fun CommunityCard(lineup: CommunityLineup, onClick: () -> Unit) {
+private fun CommunityCard(lineup: CommunityLineup, onClick: () -> Unit, onFavoriteToggled: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         RemoteImage(lineup.imageUrl, Modifier.fillMaxWidth())
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(lineup.title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(lineup.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onFavoriteToggled) { Text(if (lineup.isFavorite) "★" else "☆") }
+            }
             Text(
                 "${lineup.grenade.label} · за ${lineup.side.name} · ${lineup.area.label}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -168,7 +220,7 @@ private fun RemoteImage(url: String, modifier: Modifier = Modifier) {
 
 // Подробности: большая картинка, способ броска, описание и откуда бросать.
 @Composable
-private fun CommunityDetails(lineup: CommunityLineup, radar: Int) {
+private fun CommunityDetails(lineup: CommunityLineup, radar: Int, onFavoriteToggled: (CommunityLineup) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,6 +236,9 @@ private fun CommunityDetails(lineup: CommunityLineup, radar: Int) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(lineup.title, style = MaterialTheme.typography.titleLarge)
+            Button(onClick = { onFavoriteToggled(lineup) }) {
+                Text(if (lineup.isFavorite) "★ В избранном" else "☆ В избранное")
+            }
             RemoteImage(lineup.imageUrl, Modifier.fillMaxWidth())
             Text("Бросок: ${lineup.throwType.label}", style = MaterialTheme.typography.titleMedium)
             if (lineup.description.isNotBlank()) {

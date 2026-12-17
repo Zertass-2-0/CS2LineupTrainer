@@ -15,13 +15,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +68,7 @@ fun StatsScreen(
             onOpenExplorer()
         },
         onFocusHandled = viewModel::onFocusHandled,
+        onResetProgress = viewModel::onResetProgress,
         modifier = modifier,
     )
 }
@@ -75,6 +81,7 @@ fun StatsContent(
     onFilterSelected: (GrenadeType?) -> Unit,
     onLineupClick: (String) -> Unit,
     onFocusHandled: () -> Unit,
+    onResetProgress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -92,9 +99,9 @@ fun StatsContent(
     }
 
     if (landscape) {
-        StatsLandscape(state, listState, onFilterSelected, onLineupClick, modifier)
+        StatsLandscape(state, listState, onFilterSelected, onLineupClick, onResetProgress, modifier)
     } else {
-        StatsPortrait(state, listState, onFilterSelected, onLineupClick, modifier)
+        StatsPortrait(state, listState, onFilterSelected, onLineupClick, onResetProgress, modifier)
     }
 }
 
@@ -104,6 +111,7 @@ private fun StatsPortrait(
     listState: LazyListState,
     onFilterSelected: (GrenadeType?) -> Unit,
     onLineupClick: (String) -> Unit,
+    onResetProgress: () -> Unit,
     modifier: Modifier,
 ) {
     LazyColumn(
@@ -114,7 +122,7 @@ private fun StatsPortrait(
     ) {
         item { Text("Статистика", style = MaterialTheme.typography.headlineMedium) }
 
-        item { SummaryCard(state) }
+        item { SummaryCard(state, onResetProgress) }
 
         item {
             // null в списке означает «все типы».
@@ -127,7 +135,7 @@ private fun StatsPortrait(
         }
 
         if (state.items.isEmpty()) {
-            item { Text("Лайнапов пока нет", style = MaterialTheme.typography.bodyLarge) }
+            item { Text(emptyStatsText(state), style = MaterialTheme.typography.bodyLarge) }
         } else {
             items(state.items, key = { it.lineup.id }) { stat ->
                 LineupStatCard(stat, highlighted = stat.lineup.id == state.focusedLineupId, onClick = { onLineupClick(stat.lineup.id) })
@@ -144,6 +152,7 @@ private fun StatsLandscape(
     listState: LazyListState,
     onFilterSelected: (GrenadeType?) -> Unit,
     onLineupClick: (String) -> Unit,
+    onResetProgress: () -> Unit,
     modifier: Modifier,
 ) {
     Column(
@@ -163,6 +172,7 @@ private fun StatsLandscape(
                     total = state.total,
                     modifier = Modifier.weight(1f),
                 )
+                ResetProgressButton(onResetProgress)
             }
         }
 
@@ -192,7 +202,7 @@ private fun StatsLandscape(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (state.items.isEmpty()) {
-                    item { Text("Лайнапов пока нет", style = MaterialTheme.typography.bodyLarge) }
+                    item { Text(emptyStatsText(state), style = MaterialTheme.typography.bodyLarge) }
                 } else {
                     items(state.items, key = { it.lineup.id }) { stat ->
                         LineupStatCard(stat, highlighted = stat.lineup.id == state.focusedLineupId, onClick = { onLineupClick(stat.lineup.id) })
@@ -205,7 +215,7 @@ private fun StatsLandscape(
 
 // Карточка с общим прогрессом по карте и по каждому типу гранат.
 @Composable
-private fun SummaryCard(state: StatsUiState) {
+private fun SummaryCard(state: StatsUiState, onResetProgress: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -216,9 +226,35 @@ private fun SummaryCard(state: StatsUiState) {
             state.byGrenade.forEach { stat ->
                 LearnedProgress(label = stat.grenade.label, learned = stat.learned, total = stat.total)
             }
+            ResetProgressButton(onResetProgress)
         }
     }
 }
+
+// Кнопка «Сбросить прогресс» с подтверждением: удаление из базы нельзя отменить, поэтому сначала спрашиваем.
+@Composable
+private fun ResetProgressButton(onConfirm: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { asking = true }) { Text("Сбросить прогресс") }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("Сбросить прогресс?") },
+            text = { Text("Весь прогресс тренировки по всем картам будет удалён. Отменить это нельзя.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    onConfirm()
+                }) { Text("Сбросить") }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Отмена") } },
+        )
+    }
+}
+
+// Пустой список: либо на карте вообще нет лайнапов, либо нет лайнапов выбранного типа гранаты.
+internal fun emptyStatsText(state: StatsUiState): String =
+    state.filter?.let { "Лайнапов типа ${it.label} на карте ${state.mapName} пока нет" } ?: "На этой карте пока нет лайнапов"
 
 // Цвета карточки: обычные или заметная подсветка (выбранный фильтр, лайнап в фокусе).
 @Composable

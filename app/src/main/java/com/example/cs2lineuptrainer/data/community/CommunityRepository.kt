@@ -13,18 +13,18 @@ import java.io.IOException
 // не знает ни про Retrofit, ни про коды ответов.
 class CommunityException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-// Единственная точка входа для комьюнити-лайнапов (как ProgressRepository для прогресса).
-interface CommunityRepository {
+// Удалённый источник данных: только сеть, ничего не хранит.
+interface CommunityRemoteDataSource {
     // Лайнапы сообщества для карты. Если загрузить не удалось, бросает CommunityException.
-    suspend fun getLineups(map: MapInfo): List<CommunityLineup>
+    suspend fun fetch(map: MapInfo): List<CommunityLineup>
 }
 
-class RemoteCommunityRepository(private val databaseUrl: String) : CommunityRepository {
+class RemoteCommunityDataSource(private val databaseUrl: String) : CommunityRemoteDataSource {
 
     // Создаётся при первом запросе: без адреса базы Retrofit построить нельзя.
     private val api by lazy { createCommunityApi(databaseUrl) }
 
-    override suspend fun getLineups(map: MapInfo): List<CommunityLineup> {
+    override suspend fun fetch(map: MapInfo): List<CommunityLineup> {
         if (databaseUrl.isBlank()) {
             throw CommunityException("Адрес базы Firebase не задан. Впишите его в CommunityConfig.kt")
         }
